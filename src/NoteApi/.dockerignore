@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.log
+**/*.pdb
+**/*.mdb
+**/*.md
+**/*.tmp
+Properties/launchSettings.json
+appsettings.Development.json
+appsettings.Local.json
+.git/
+Dockerfile

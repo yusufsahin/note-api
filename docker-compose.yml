@@ -1,0 +1,36 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: notes-db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_PID=Developer
+      - SA_PASSWORD=${SA_PASSWORD:-Your_password123!}
+    volumes:
+      - sql-data:/var/opt/mssql
+
+  api:
+    build:
+      context: ./src/NoteApi
+      dockerfile: Dockerfile
+    container_name: notes-api
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=db,1433;Database=NotesDb;User ID=sa;Password=${SA_PASSWORD:-Your_password123!};TrustServerCertificate=True;Encrypt=False
+    depends_on:
+      - db
+    expose:
+      - "8080"
+
+  nginx:
+    image: nginx:alpine
+    container_name: reverse-proxy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - api
+
+volumes:
+  sql-data:

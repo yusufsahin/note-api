@@ -1,0 +1,17 @@
+# Note API Copilot Guide
+- **Stack**: Single minimal API in `src/NoteApi` targeting .NET 9, backed by SQL Server via EF Core; Docker Compose adds SQL + Nginx reverse proxy (`docker-compose.yml`).
+- **Entry point**: `Program.cs` wires DI, EF `NotesDbContext`, and maps all HTTP endpoints; new APIs should follow the existing minimal handler style (`app.Map*`) returning `Results`.
+- **Domain model**: `Models/Note.cs` is the authoritative schema (Title, Content, CreatedAtUtc, UpdatedAtUtc). Titles must be trimmed and non-empty, Content optional up to 4000 chars—mirror these rules when adding endpoints or validation.
+- **Persistence**: `Data/NotesDbContext.cs` maps `Note` to table `Notes` with max lengths (Title 200, Content 4000). Update both the model and Fluent API config before generating migrations.
+- **Migrations**: Stored in `src/NoteApi/Migrations`. Use `dotnet tool restore` then `dotnet ef migrations add <Name> --project src/NoteApi --startup-project src/NoteApi`, and let startup migration (`db.Database.Migrate()`) apply changes automatically.
+- **Connection strings**: Default values live in `appsettings.json`; containers override via `ConnectionStrings__DefaultConnection`. Design-time factory reads the same env var—set it when running migration commands.
+- **Date handling**: All timestamps are UTC. When creating/updating entities set both `CreatedAtUtc` and `UpdatedAtUtc` (update only `UpdatedAtUtc` on edits) using `DateTime.UtcNow`.
+- **Query ordering**: List endpoint (`/api/notes`) sorts by `UpdatedAtUtc` descending; maintain this ordering when changing query shapes to keep newest content first.
+- **OpenAPI**: `builder.Services.AddOpenApi()` with `MapOpenApi()` only runs in Development. If you need Swagger in Docker, set `ASPNETCORE_ENVIRONMENT=Development` on the `api` service.
+- **HTTP samples**: `NoteApi.http` still contains the template weather call; update it whenever you add or change note endpoints for quick manual testing.
+- **Running locally**: From repo root `dotnet restore`, `dotnet build -c Debug`, then `dotnet run --project src/NoteApi`. Ensure SQL Server on `localhost:1433` or adjust `appsettings.json`.
+- **Docker workflow**: `docker compose up --build` builds the API (`src/NoteApi/Dockerfile` multi-stage publish) and exposes the app at `http://localhost:8080` through `nginx/nginx.conf`.
+- **Reverse proxy**: Nginx forwards `/` to `api:8080` and sets common headers; keep `client_max_body_size` in mind if you add payload-heavy endpoints.
+- **Error handling**: Current validation returns `Results.ValidationProblem` dictionaries for title errors. Follow the same pattern for new validation branches.
+- **Dependency boundaries**: Avoid referencing EF directly from DTOs; keep DTOs in `Models` and database logic inside endpoint handlers or helper services injected through DI.
+- **Testing gap**: No automated tests exist. If you add them, prefer `xUnit` under `tests/` and wire into `NoteApi.sln` for consistency.

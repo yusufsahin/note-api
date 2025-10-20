@@ -1,0 +1,12 @@
+﻿bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.log
+.DS_Store
+**/bin/
+**/obj/
+.config/dotnet-tools.json.lock
+.env
